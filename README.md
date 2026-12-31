@@ -2,27 +2,21 @@
 
 Repository: https://github.com/wyllieryan0-source/bacon-central-bots
 
-Every 10 minutes GitHub runs `python bot.py all` on a public-repo runner (no PC needed):
+Run by **Google Apps Script** project "Bacon Central Cloud Scheduler" (wyllieryan0@gmail.com, time trigger **every 5 minutes**) which calls the GitHub API `workflow_dispatch` for `bots.yml` (ref `main`). GitHub's own cron was too unreliable on this repo and is only a fallback.
 
+`python bot.py all` runs:
 | Bot | What it watches | Where it posts |
 | --- | --- | --- |
-| **Nexus Mods** | Mods `15252` (Procedural Scenes - Realm of Thrones) and `15845` (Grand Armada): version/update changes, plus new changelog versions that appear before Nexus updates the mod version field; also new mods by `lLikeBacon` in `latest_added.json` | `#mod-updates` webhook, embeds with changelog + thumbnail |
-| **Nexus Mods (milestones)** | Download and endorsement milestones for the two mods (downloads every 1/2.5/5 hundred depending on size, endorsements every 10/25) | `#mod-updates` webhook, gold embed |
-| **Site Watch** | `taommod.com`: website changelog top release (`/changelog/`), current Public Build (`/download/`), new news posts (`/news/`) and new Systems essays (`/systems/rss.xml`); plus new YouTube uploads from `@haterade_industries` (TAOM lead) | `#site-watch` webhook (RoT Evidence, private) |
-| **r/RealmOfThrones** | New subreddit posts — **dormant**, see below | `#reddit-posts` webhook |
+| **Nexus Mods** | Mods `15252` (Procedural Scenes - Realm of Thrones) and `15845` (Grand Armada): version/timestamp updates + new `changelogs.json` keys; new mods by `lLikeBacon` in `latest_added.json` | `#mod-updates` as "Nexus Mods" (embeds) |
+| **Nexus milestones** | Downloads (step 100/250/500) and endorsements (10/25) for both mods | `#mod-updates` (gold embeds) |
+| **Site Watch** | `taommod.com`: `/changelog/` top release, `/download/` Public Build, `/news/` cards, `/systems/rss.xml`, and YouTube uploads for `@haterade_industries` | `#site-watch` as "Site Watch" (RoT Evidence, private) |
 
-Secrets set in the repo (Settings -> Secrets and variables -> Actions):
-- `NEXUS_API_KEY`
-- `DISCORD_MOD_UPDATES_WEBHOOK`
-- `DISCORD_REDDIT_POSTS_WEBHOOK`
-- `DISCORD_SITE_WATCH_WEBHOOK`
-- `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` — not set
+Reddit is intentionally **not** tracked anymore.
 
-State files (`state_nexus.json`, `state_milestones.json`, `state_sitewatch.json`, `state_reddit.json`) are committed back by the workflow only when something changed. `heartbeat.txt` is refreshed every 14 days so GitHub doesn't disable the schedule after 60 days of quiet.
+Secrets in the repo: `NEXUS_API_KEY`, `DISCORD_MOD_UPDATES_WEBHOOK`, `DISCORD_SITE_WATCH_WEBHOOK`.
+State files (`state_nexus.json`, `state_milestones.json`, `state_sitewatch.json`) are committed by the workflow only when something changed. `heartbeat.txt` is refreshed when older than 14 days.
+`bot.py` still contains a dormant Reddit OAuth function, but it is not called by `all`.
 
-## Reddit (local only while PC is on)
-Reddit retired RSS in Nov 2026, blocks anonymous/datacenter access, and new API app creation returns "Max clients have been reached" (checked 31 Dec 2026). So the cloud Reddit job stays skipped. The local OpenCode automation "Bacon Central - r/RealmOfThrones new posts" runs every 5 minutes using the real Chrome session and posts new links to `#reddit-posts`. If Reddit API credentials ever exist, add `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` and the cloud job will start working with no code changes.
-
-## Server notes
-- `#site-watch` lives under RoT Evidence (private: Moderator + Evidence Access + owner).
-- Webhook identities: `Nexus Mods` -> `#mod-updates`, `Site Watch` -> `#site-watch`, `r/RealmOfThrones` -> `#reddit-posts`.
+Server notes:
+- `#site-watch` is private (Moderator + Evidence Access + owner).
+- Roles: tuff ppl (honorary, 0 perms, highest), Moderator (red, 7 perms), Contributor (green), Evidence Access (blue), Mod Creator (gold), Submodder (purple), Beta Tester (teal), Supporter (pink), Helper (orange).

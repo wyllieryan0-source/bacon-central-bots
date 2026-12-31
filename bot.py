@@ -748,13 +748,10 @@ if __name__ == "__main__":
         run_milestones()
     elif cmd == "watch":
         run_sitewatch()
-    elif cmd == "reddit":
-        run_reddit()
     elif cmd == "all":
         run_nexus()
         run_milestones()
         run_sitewatch()
-        run_reddit()
     elif cmd == "test-embeds":
         hook = setting("DISCORD_MOD_UPDATES_WEBHOOK", "webhook_mod_updates.txt")
         webhook_send(hook, "Nexus Mods", embeds=[{
