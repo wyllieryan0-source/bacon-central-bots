@@ -127,6 +127,7 @@ def run_nexus():
         save_state(STATE_NEXUS, state)
         return
 
+    changed = False
     for mid in MOD_IDS:
         try:
             m = api_get(f"games/{GAME}/mods/{mid}.json", key)
@@ -137,6 +138,7 @@ def run_nexus():
         prev = state["mods"].get(str(mid))
         if prev is None:
             state["mods"][str(mid)] = cur
+            changed = True
             continue
         if cur != prev:
             ver = str(m.get("version") or "new version")
@@ -148,6 +150,7 @@ def run_nexus():
                 webhook_post(hook, content, "Nexus Mods", m.get("picture_url"))
                 log(f"posted update for {mid} v{ver}")
                 state["mods"][str(mid)] = cur
+                changed = True
             except Exception as e:
                 log(f"webhook post failed for {mid}: {e}")
 
@@ -173,12 +176,16 @@ def run_nexus():
                     log(f"posted new mod {mid} {name}")
                 except Exception as e:
                     log(f"webhook post failed for new mod {mid}: {e}")
-        state["latest_seen"] = sorted(seen)
+        new_seen = sorted(seen)
+        if new_seen != state.get("latest_seen", []):
+            state["latest_seen"] = new_seen
+            changed = True
     except Exception as e:
         log(f"latest_added fetch failed: {e}")
 
-    state["last_run"] = time.time()
-    save_state(STATE_NEXUS, state)
+    if changed:
+        state["last_run"] = time.time()
+        save_state(STATE_NEXUS, state)
 
 
 # ---------------- Reddit ----------------
@@ -244,6 +251,7 @@ def run_reddit():
         log(f"reddit seeded ({len(posts)} posts)")
         return
     fresh = [p for p in posts if p["id"] not in seen]
+    changed = False
     for p in reversed(fresh):  # oldest -> newest
         safe = p["title"].replace("*", "").replace("_", "").replace("`", "")[:200]
         content = f"**New post in r/{SUBREDDIT}**\n[{safe}]({p['url']})"
@@ -251,11 +259,13 @@ def run_reddit():
             webhook_post(hook, content, f"r/{SUBREDDIT}")
             log(f"posted reddit post {p['id']} {p['title'][:80]}")
             seen.add(p["id"])
+            changed = True
         except Exception as e:
             log(f"reddit webhook failed for {p['id']}: {e}")
-    state["seen"] = list(seen)[-500:]
-    state["last_run"] = time.time()
-    save_state(STATE_REDDIT, state)
+    if changed:
+        state["seen"] = list(seen)[-500:]
+        state["last_run"] = time.time()
+        save_state(STATE_REDDIT, state)
 
 
 if __name__ == "__main__":
