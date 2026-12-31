@@ -373,6 +373,7 @@ def run_milestones():
         new = dict(prev)
         new["downloads"] = downloads
         new["endorsements"] = endorsements
+        milestone_changed = False
 
         if cur_dl_mark > int(prev.get("dl_milestone", 0)):
             embed = {
@@ -388,6 +389,7 @@ def run_milestones():
                 webhook_send(hook, "Nexus Mods", embeds=[embed])
                 log(f"milestone post {mid}: {cur_dl_mark} downloads")
                 new["dl_milestone"] = cur_dl_mark
+                milestone_changed = True
             except Exception as e:
                 log(f"milestone webhook failed {mid} downloads: {e}")
 
@@ -405,10 +407,11 @@ def run_milestones():
                 webhook_send(hook, "Nexus Mods", embeds=[embed])
                 log(f"milestone post {mid}: {cur_en_mark} endorsements")
                 new["endorsement_milestone"] = cur_en_mark
+                milestone_changed = True
             except Exception as e:
                 log(f"milestone webhook failed {mid} endorsements: {e}")
 
-        if new != prev:
+        if milestone_changed:
             state["mods"][smid] = new
             changed = True
 
