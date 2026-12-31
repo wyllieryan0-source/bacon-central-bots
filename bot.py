@@ -157,29 +157,36 @@ def run_nexus():
     try:
         latest = api_get(f"games/{GAME}/mods/latest_added.json", key)
         seen = set(state.get("latest_seen", []))
+        announced = set(state.get("announced", []))
+        tracked = {str(x) for x in MOD_IDS}
         for m in reversed(latest):  # oldest -> newest
             mid = str(m.get("mod_id"))
             if not mid or mid in seen:
                 continue
-            seen.add(mid)
             author = (m.get("author") or "").lower()
             uploader = (m.get("uploaded_by") or "").lower()
-            if (AUTHOR in (author, uploader)) and mid not in {str(x) for x in MOD_IDS}:
-                name = m.get("name") or f"Mod {mid}"
-                summary = (m.get("summary") or "").strip()
-                ver = m.get("version")
-                content = f"**New mod posted: {name}**" + (f" (v{ver})" if ver else "") + f"\n{mod_url(mid)}"
-                if summary:
-                    content += f"\n\n{summary}"
-                try:
-                    webhook_post(hook, content, "Nexus Mods", m.get("picture_url"))
-                    log(f"posted new mod {mid} {name}")
-                except Exception as e:
-                    log(f"webhook post failed for new mod {mid}: {e}")
-        new_seen = sorted(seen)
-        if new_seen != state.get("latest_seen", []):
-            state["latest_seen"] = new_seen
-            changed = True
+            if mid in tracked or mid in announced:
+                seen.add(mid)
+                continue
+            if AUTHOR not in (author, uploader):
+                continue  # not ours; don't store, just look again next poll
+            name = m.get("name") or f"Mod {mid}"
+            summary = (m.get("summary") or "").strip()
+            ver = m.get("version")
+            content = f"**New mod posted: {name}**" + (f" (v{ver})" if ver else "") + f"\n{mod_url(mid)}"
+            if summary:
+                content += f"\n\n{summary}"
+            try:
+                webhook_post(hook, content, "Nexus Mods", m.get("picture_url"))
+                log(f"posted new mod {mid} {name}")
+                seen.add(mid)
+                announced.add(mid)
+                changed = True
+            except Exception as e:
+                log(f"webhook post failed for new mod {mid}: {e}")
+        if changed:
+            state["latest_seen"] = sorted(seen)[-100:]
+            state["announced"] = sorted(announced)[-200:]
     except Exception as e:
         log(f"latest_added fetch failed: {e}")
 
