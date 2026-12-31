@@ -420,6 +420,7 @@ def run_milestones():
 
 # ---------------- TAOM site watch (taommod.com) ----------------
 TAOM = "https://taommod.com"
+YOUTUBE_CHANNEL_ID = "UCzSyqRzbzZnMA9WrhqJ54Kg"  # @haterade_industries (TAOM lead)
 
 
 def parse_taom_changelog(page):
@@ -607,6 +608,47 @@ def run_sitewatch():
             state["systems"] = seen[:50]
     except Exception as e:
         log(f"sitewatch systems fetch failed: {e}")
+
+    # 5) YouTube uploads from @haterade_industries (TAOM lead)
+    try:
+        feed = http_get(f"https://www.youtube.com/feeds/videos.xml?channel_id={YOUTUBE_CHANNEL_ID}")
+        vids = []
+        for entry in re.findall(r"<entry>(.*?)</entry>", feed, re.S):
+            vm = re.search(r"<yt:videoId>([^<]+)</yt:videoId>", entry)
+            tm = re.search(r"<title>(.*?)</title>", entry, re.S)
+            lm = re.search(r'<link rel="alternate" href="([^"]+)"', entry)
+            if not vm:
+                continue
+            vids.append({
+                "id": vm.group(1).strip(),
+                "title": html.unescape(tm.group(1).strip()) if tm else "New video",
+                "url": html.unescape(lm.group(1).strip()) if lm else f"https://www.youtube.com/watch?v={vm.group(1).strip()}",
+            })
+        seen = list(state.get("youtube", []))
+        if first or "youtube" not in state:
+            state["youtube"] = [v["id"] for v in vids][:50]
+            changed = True
+            log(f"sitewatch seeded youtube ({len(vids)})")
+        else:
+            new_items = [v for v in vids if v["id"] not in seen]
+            for v in reversed(new_items):  # oldest first
+                embed = {
+                    "title": cut(f"TAOM YouTube: {v['title']}", 250),
+                    "url": v["url"],
+                    "description": "New video from Haterade (@haterade_industries), TAOM's lead.",
+                    "color": 0xFF0000,
+                    "footer": {"text": "YouTube · @haterade_industries"},
+                }
+                try:
+                    webhook_send(hook, username, embeds=[embed])
+                    log(f"sitewatch posted youtube {v['id']} {v['title'][:60]}")
+                    seen.insert(0, v["id"])
+                    changed = True
+                except Exception as e:
+                    log(f"sitewatch youtube post failed: {e}")
+            state["youtube"] = seen[:50]
+    except Exception as e:
+        log(f"sitewatch youtube fetch failed: {e}")
 
     if first:
         state["initialized"] = True

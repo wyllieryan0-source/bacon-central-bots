@@ -8,7 +8,7 @@ Every 10 minutes GitHub runs `python bot.py all` on a public-repo runner (no PC 
 | --- | --- | --- |
 | **Nexus Mods** | Mods `15252` (Procedural Scenes - Realm of Thrones) and `15845` (Grand Armada): version/update changes, plus new changelog versions that appear before Nexus updates the mod version field; also new mods by `lLikeBacon` in `latest_added.json` | `#mod-updates` webhook, embeds with changelog + thumbnail |
 | **Nexus Mods (milestones)** | Download and endorsement milestones for the two mods (downloads every 1/2.5/5 hundred depending on size, endorsements every 10/25) | `#mod-updates` webhook, gold embed |
-| **Site Watch** | `taommod.com`: website changelog top release (`/changelog/`), current Public Build (`/download/`), new news posts (`/news/`) and new Systems essays (`/systems/rss.xml`) | `#site-watch` webhook (RoT Evidence, private) |
+| **Site Watch** | `taommod.com`: website changelog top release (`/changelog/`), current Public Build (`/download/`), new news posts (`/news/`) and new Systems essays (`/systems/rss.xml`); plus new YouTube uploads from `@haterade_industries` (TAOM lead) | `#site-watch` webhook (RoT Evidence, private) |
 | **r/RealmOfThrones** | New subreddit posts — **dormant**, see below | `#reddit-posts` webhook |
 
 Secrets set in the repo (Settings -> Secrets and variables -> Actions):
