@@ -2,18 +2,27 @@
 
 Repository: https://github.com/wyllieryan0-source/bacon-central-bots
 
-Every 10 minutes GitHub runs `bot.py all`:
-- **Nexus**: tracked mods `15252` (Procedural Scenes - Realm of Thrones) and `15845` (Grand Armada) — on a version/update change it fetches that version's changelog and posts it to the `#mod-updates` webhook in **Bacon Central** as "Nexus Mods". Also announces new mods by author `lLikeBacon` when they appear in `latest_added.json`.
-- **Reddit**: `r/RealmOfThrones` new posts -> `#reddit-posts` webhook (as `r/RealmOfThrones`). **Dormant**: Reddit retired RSS feeds in Nov 2026, blocks anonymous JSON/plain HTTP from datacenter IPs, and new API app creation returns "Max clients have been reached" (checked Dec 31 2026 on both new and old Reddit). The workflow skips Reddit when `REDDIT_CLIENT_ID` is missing. If Reddit API credentials ever exist, add `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` to the repo secrets and the bot will pick it up (`oauth.reddit.com/r/RealmOfThrones/new`).
+Every 10 minutes GitHub runs `python bot.py all` on a public-repo runner (no PC needed):
+
+| Bot | What it watches | Where it posts |
+| --- | --- | --- |
+| **Nexus Mods** | Mods `15252` (Procedural Scenes - Realm of Thrones) and `15845` (Grand Armada): version/update changes, plus new changelog versions that appear before Nexus updates the mod version field; also new mods by `lLikeBacon` in `latest_added.json` | `#mod-updates` webhook, embeds with changelog + thumbnail |
+| **Nexus Mods (milestones)** | Download and endorsement milestones for the two mods (downloads every 1/2.5/5 hundred depending on size, endorsements every 10/25) | `#mod-updates` webhook, gold embed |
+| **Site Watch** | `taommod.com`: website changelog top release (`/changelog/`), current Public Build (`/download/`), new news posts (`/news/`) and new Systems essays (`/systems/rss.xml`) | `#site-watch` webhook (RoT Evidence, private) |
+| **r/RealmOfThrones** | New subreddit posts — **dormant**, see below | `#reddit-posts` webhook |
 
 Secrets set in the repo (Settings -> Secrets and variables -> Actions):
 - `NEXUS_API_KEY`
 - `DISCORD_MOD_UPDATES_WEBHOOK`
 - `DISCORD_REDDIT_POSTS_WEBHOOK`
-- `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` — optional, not set (cannot be created right now)
+- `DISCORD_SITE_WATCH_WEBHOOK`
+- `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` — not set
 
-State files `state_nexus.json` and `state_reddit.json` are committed by the workflow so it doesn't repeat posts. The bot only saves state when something actually changed, so the repo stays quiet between updates.
+State files (`state_nexus.json`, `state_milestones.json`, `state_sitewatch.json`, `state_reddit.json`) are committed back by the workflow only when something changed. `heartbeat.txt` is refreshed every 14 days so GitHub doesn't disable the schedule after 60 days of quiet.
 
-## While the PC is on (local OpenCode automations)
-- "Bacon Central - r/RealmOfThrones new posts": opens https://www.reddit.com/r/RealmOfThrones/new/ in the user's real Chrome (logged-in session works where plain HTTP is blocked), posts new post links to the `#reddit-posts` webhook, remembers seen IDs in the automation state. Runs every 5 minutes while OpenCode and Chrome are open.
-- The local Nexus automation is paused; GitHub Actions handles Nexus.
+## Reddit (local only while PC is on)
+Reddit retired RSS in Nov 2026, blocks anonymous/datacenter access, and new API app creation returns "Max clients have been reached" (checked 31 Dec 2026). So the cloud Reddit job stays skipped. The local OpenCode automation "Bacon Central - r/RealmOfThrones new posts" runs every 5 minutes using the real Chrome session and posts new links to `#reddit-posts`. If Reddit API credentials ever exist, add `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` and the cloud job will start working with no code changes.
+
+## Server notes
+- `#site-watch` lives under RoT Evidence (private: Moderator + Evidence Access + owner).
+- Webhook identities: `Nexus Mods` -> `#mod-updates`, `Site Watch` -> `#site-watch`, `r/RealmOfThrones` -> `#reddit-posts`.

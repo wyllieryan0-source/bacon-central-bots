@@ -20,11 +20,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Run Nexus and Reddit monitors
+      - name: Run Bacon Central bots
         env:
           NEXUS_API_KEY: ${{ secrets.NEXUS_API_KEY }}
           DISCORD_MOD_UPDATES_WEBHOOK: ${{ secrets.DISCORD_MOD_UPDATES_WEBHOOK }}
           DISCORD_REDDIT_POSTS_WEBHOOK: ${{ secrets.DISCORD_REDDIT_POSTS_WEBHOOK }}
+          DISCORD_SITE_WATCH_WEBHOOK: ${{ secrets.DISCORD_SITE_WATCH_WEBHOOK }}
           REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
           REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
         run: python bot.py all
@@ -32,8 +33,16 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state_nexus.json state_reddit.json 2>/dev/null || true
+          git add state_nexus.json state_reddit.json state_milestones.json state_sitewatch.json 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "Update bot state [skip ci]"
             git push
+          fi
+      - name: Keep the schedule alive
+        run: |
+          if [ ! -f heartbeat.txt ] || [ $(( $(date +%s) - $(stat -c %Y heartbeat.txt) )) -gt 1209600 ]; then
+            date -u +"%Y-%m-%dT%H:%M:%SZ" > heartbeat.txt
+            git add heartbeat.txt
+            git commit -m "Heartbeat [skip ci]" || true
+            git push || true
           fi

@@ -2,11 +2,26 @@
   "mods": {
     "15252": {
       "version": "1.0.1",
-      "updated_timestamp": 1796597645
+      "updated_timestamp": 1796597645,
+      "event_key": "1.0.1|1796597645",
+      "known_changelogs": [
+        "1.0.1"
+      ],
+      "posted_versions": [
+        "1.0.1"
+      ]
     },
     "15845": {
       "version": "1.0.2",
-      "updated_timestamp": 1798435344
+      "updated_timestamp": 1798435344,
+      "event_key": "1.0.2|1798435344",
+      "known_changelogs": [
+        "1.0.3",
+        "1.0.4"
+      ],
+      "posted_versions": [
+        "1.0.2"
+      ]
     }
   },
   "latest_seen": [
@@ -22,5 +37,6 @@
     "16144"
   ],
   "initialized": true,
-  "last_run": 1798751745.2880495
+  "last_run": 1798755483.8396041,
+  "announced": []
 }
