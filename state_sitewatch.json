@@ -1,7 +1,8 @@
 {
-  "changelog_version": "4.11.4",
+  "changelog_version": "4.11.5",
   "public_build": "2.0.42.5",
   "news": [
+    "/systems/titles/",
     "/systems/town-life/",
     "/systems/kingdom-minds/",
     "/systems/taom-guide/",
@@ -44,7 +45,7 @@
     "https://taommod.com/systems/stats-and-battle-states/"
   ],
   "initialized": true,
-  "last_run": 1798755731.323842,
+  "last_run": 1798827368.6784415,
   "youtube": [
     "dkKbpj21myY",
     "sSCy9PKb_YU",
