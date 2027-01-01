@@ -26,12 +26,18 @@ GAME = "mountandblade2bannerlord"
 MOD_IDS = [15252, 15845]          # Procedural Scenes - Realm of Thrones; Grand Armada
 AUTHOR = "llikebacon"
 API = "https://api.nexusmods.com/v1"
+DISCORD_API = "https://discord.com/api/v10"
+GUILD_ID = "1588241274979225612"   # Bacon Central
+WELCOME_CHANNEL_ID = "1588292571275468920"
+WELCOME_RULES_CHANNEL_ID = "1588292619614822562"
+WELCOME_GENERAL_CHANNEL_ID = "1588241275772215307"
 SUBREDDIT = "RealmOfThrones"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 STATE_NEXUS = os.path.join(ROOT, "state_nexus.json")
 STATE_MILESTONES = os.path.join(ROOT, "state_milestones.json")
 STATE_SITEWATCH = os.path.join(ROOT, "state_sitewatch.json")
+STATE_WELCOME = os.path.join(ROOT, "state_welcome.json")
 STATE_REDDIT = os.path.join(ROOT, "state_reddit.json")
 LOG_PATH = os.path.join(ROOT, "bot.log")
 
@@ -661,6 +667,92 @@ def run_sitewatch():
         save_state(STATE_SITEWATCH, state)
 
 
+# ---------------- Welcome bot (Bacon Central) ----------------
+def discord_api(token, method, path, payload=None):
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(
+        f"{DISCORD_API}/{path}", data=data, method=method,
+        headers={"Authorization": "Bot " + token, "User-Agent": "DiscordBot (https://baconcentral.local, 1.0)",
+                 "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        body = r.read().decode("utf-8", "ignore")
+        return r.status, (json.loads(body) if body else {})
+
+
+def run_welcome():
+    try:
+        token = setting("DISCORD_BOT_TOKEN", "discord_bot_token.txt")
+    except Exception as e:
+        log(f"welcome skipped: {e}")
+        return
+    state = load_state(STATE_WELCOME)
+    state.setdefault("members", {})
+    try:
+        members = []
+        after = None
+        while True:
+            q = f"guilds/{GUILD_ID}/members?limit=1000"
+            if after:
+                q += f"&after={after}"
+            _, batch = discord_api(token, "GET", q)
+            if not isinstance(batch, list):
+                log(f"welcome member fetch unexpected response: {str(batch)[:200]}")
+                return
+            members.extend(batch)
+            if len(batch) < 1000:
+                break
+            after = (batch[-1].get("user") or {}).get("id")
+        current = {}
+        for m in members:
+            u = m.get("user") or {}
+            uid = u.get("id")
+            if not uid:
+                continue
+            current[uid] = {"joined_at": m.get("joined_at") or "", "bot": bool(u.get("bot")), "name": u.get("username") or ""}
+    except Exception as e:
+        log(f"welcome member fetch failed: {e}")
+        return
+
+    first = not state.get("initialized")
+    changed = False
+    if first:
+        state["members"] = {uid: {"joined_at": v["joined_at"]} for uid, v in current.items()}
+        state["initialized"] = True
+        changed = True
+        log(f"welcome seeded ({len(current)} members)")
+    else:
+        prev = set(state.get("members", {}).keys())
+        new_ids = [uid for uid in current if uid not in prev]
+        new_ids.sort(key=lambda uid: current[uid]["joined_at"])
+        posted = set()
+        for uid in new_ids:
+            info = current[uid]
+            if info["bot"]:
+                continue
+            content = (f"👋 Welcome to **Bacon Central**, <@{uid}>!\n"
+                       f"Check out <#{WELCOME_RULES_CHANNEL_ID}> and say hi in <#{WELCOME_GENERAL_CHANNEL_ID}> — "
+                       f"mod updates, support and showcase for my mods are under **My Mods**. Enjoy your stay!")
+            try:
+                discord_api(token, "POST", f"channels/{WELCOME_CHANNEL_ID}/messages",
+                            {"content": content, "allowed_mentions": {"parse": [], "users": [uid]}})
+                log(f"welcome posted for {info['name']} ({uid})")
+                posted.add(uid)
+                changed = True
+            except Exception as e:
+                log(f"welcome post failed for {uid}: {e}")
+        keep = {}
+        for uid, v in current.items():
+            if uid in prev or uid in posted or v["bot"]:
+                keep[uid] = {"joined_at": v["joined_at"]}
+        if keep != state.get("members", {}):
+            state["members"] = keep
+            changed = True
+    if changed:
+        state["last_run"] = time.time()
+        save_state(STATE_WELCOME, state)
+
+
 # ---------------- Reddit ----------------
 def reddit_token(client_id, client_secret):
     auth = base64.b64encode(f"{client_id}:{client_secret}".encode()).decode()
@@ -748,10 +840,13 @@ if __name__ == "__main__":
         run_milestones()
     elif cmd == "watch":
         run_sitewatch()
+    elif cmd == "welcome":
+        run_welcome()
     elif cmd == "all":
         run_nexus()
         run_milestones()
         run_sitewatch()
+        run_welcome()
     elif cmd == "test-embeds":
         hook = setting("DISCORD_MOD_UPDATES_WEBHOOK", "webhook_mod_updates.txt")
         webhook_send(hook, "Nexus Mods", embeds=[{
